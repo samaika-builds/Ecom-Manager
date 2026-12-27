@@ -1,0 +1,348 @@
+import type { ActionItem, GearInputs, GearSnapshot, ProductSku, StoreConfig } from '../types';
+import { computeGearScoreFromInputs } from './optimizer';
+
+export const DEMO_STORE_ID = 'main';
+
+export const DEFAULT_GEAR_INPUTS: GearInputs = {
+  // Listing (concrete Amazon/eBay seller metrics)
+  photosPerListing: 5,
+  starRating: 4.3,
+  listingConvRate: 8.5,
+  bulletsCompleted: 4,
+  // Pricing
+  netMarginPct: 24,
+  buyBoxSharePct: 76,
+  priceGapPct: 6,
+  discountedSalesPct: 26,
+  // Inventory
+  inStockRatePct: 86,
+  daysOfStock: 21,
+  lateShipmentPct: 3.6,
+  agingStockPct: 18,
+  // Ads
+  adRoas: 3.3,
+  adAcosPct: 30,
+  adCtrPct: 0.5,
+  adConvRatePct: 7.5,
+};
+
+export function buildSampleStore(ownerId = 'preview'): StoreConfig {
+  const gearInputs: GearInputs = { ...DEFAULT_GEAR_INPUTS };
+  return {
+    id: DEMO_STORE_ID,
+    ownerId,
+    storeName: 'Northwind Home Supply',
+    currency: 'USD',
+    monthlyRevenue: 48600,
+    targetRevenue: 65000,
+    conversionRate: gearInputs.listingConvRate,
+    avgOrderValue: 74,
+    adSpend: 8400,
+    adRevenue: 27720,
+    listingScore: computeGearScoreFromInputs('listing', gearInputs),
+    listingOptimum: 100,
+    pricingScore: computeGearScoreFromInputs('pricing', gearInputs),
+    pricingOptimum: 100,
+    inventoryScore: computeGearScoreFromInputs('inventory', gearInputs),
+    inventoryOptimum: 100,
+    adsScore: computeGearScoreFromInputs('ads', gearInputs),
+    adsOptimum: 100,
+    gearInputs,
+  };
+}
+
+export const SECOND_DEMO_STORE_ID = 'harbor-ceramics';
+
+export function buildSampleStores(ownerId = 'preview'): StoreConfig[] {
+  const first = buildSampleStore(ownerId);
+  const secondInputs: GearInputs = {
+    photosPerListing: 6,
+    starRating: 4.7,
+    listingConvRate: 11.0,
+    bulletsCompleted: 5,
+    netMarginPct: 32,
+    buyBoxSharePct: 88,
+    priceGapPct: 2,
+    discountedSalesPct: 12,
+    inStockRatePct: 94,
+    daysOfStock: 36,
+    lateShipmentPct: 1.8,
+    agingStockPct: 9,
+    adRoas: 3.8,
+    adAcosPct: 26,
+    adCtrPct: 0.7,
+    adConvRatePct: 9.0,
+  };
+  const second: StoreConfig = {
+    id: SECOND_DEMO_STORE_ID,
+    ownerId,
+    storeName: 'Harbor Ceramic Studio',
+    currency: 'USD',
+    monthlyRevenue: 31200,
+    targetRevenue: 40000,
+    conversionRate: secondInputs.listingConvRate,
+    avgOrderValue: 68,
+    adSpend: 4200,
+    adRevenue: 15960,
+    listingScore: computeGearScoreFromInputs('listing', secondInputs),
+    listingOptimum: 100,
+    pricingScore: computeGearScoreFromInputs('pricing', secondInputs),
+    pricingOptimum: 100,
+    inventoryScore: computeGearScoreFromInputs('inventory', secondInputs),
+    inventoryOptimum: 100,
+    adsScore: computeGearScoreFromInputs('ads', secondInputs),
+    adsOptimum: 100,
+    gearInputs: secondInputs,
+  };
+  return [first, second];
+}
+
+export function buildSampleProducts(ownerId = 'preview', storeId = DEMO_STORE_ID): ProductSku[] {
+  return [
+    {
+      id: 'sku-01',
+      ownerId,
+      storeId,
+      sku: 'NWH-MUG-01',
+      title: 'Insulated Ceramic Travel Mug',
+      category: 'Drinkware',
+      price: 38,
+      cost: 12.5,
+      stockQty: 54,
+      dailySales: 6.2,
+      adSpendMonthly: 1850,
+      adRevenueMonthly: 7215,
+      listingQuality: 88,
+      status: 'low_stock',
+    },
+    {
+      id: 'sku-02',
+      ownerId,
+      storeId,
+      sku: 'NWH-KTL-02',
+      title: 'Gooseneck Pour-Over Kettle',
+      category: 'Brewing',
+      price: 89,
+      cost: 34,
+      stockQty: 142,
+      dailySales: 3.1,
+      adSpendMonthly: 1620,
+      adRevenueMonthly: 6156,
+      listingQuality: 84,
+      status: 'active',
+    },
+    {
+      id: 'sku-03',
+      ownerId,
+      storeId,
+      sku: 'NWH-GRD-03',
+      title: 'Manual Burr Coffee Grinder',
+      category: 'Brewing',
+      price: 118,
+      cost: 46,
+      stockQty: 96,
+      dailySales: 1.9,
+      adSpendMonthly: 1100,
+      adRevenueMonthly: 2090,
+      listingQuality: 63,
+      status: 'active',
+    },
+    {
+      id: 'sku-04',
+      ownerId,
+      storeId,
+      sku: 'NWH-TRV-04',
+      title: 'Linen Packing Cube Set',
+      category: 'Travel',
+      price: 54,
+      cost: 31,
+      stockQty: 210,
+      dailySales: 2.8,
+      adSpendMonthly: 940,
+      adRevenueMonthly: 3196,
+      listingQuality: 76,
+      status: 'active',
+    },
+    {
+      id: 'sku-05',
+      ownerId,
+      storeId,
+      sku: 'NWH-DSK-05',
+      title: 'Walnut Desk Monitor Shelf',
+      category: 'Workspace',
+      price: 145,
+      cost: 52,
+      stockQty: 68,
+      dailySales: 1.4,
+      adSpendMonthly: 1450,
+      adRevenueMonthly: 4930,
+      listingQuality: 91,
+      status: 'active',
+    },
+    {
+      id: 'sku-06',
+      ownerId,
+      storeId,
+      sku: 'NWH-LMP-06',
+      title: 'Matte Brass Task Lamp',
+      category: 'Lighting',
+      price: 129,
+      cost: 48,
+      stockQty: 18,
+      dailySales: 1.8,
+      adSpendMonthly: 860,
+      adRevenueMonthly: 2752,
+      listingQuality: 72,
+      status: 'low_stock',
+    },
+  ];
+}
+
+export function buildSampleSnapshots(
+  ownerId = 'preview',
+  storeId = DEMO_STORE_ID
+): GearSnapshot[] {
+  const sample = buildSampleStore(ownerId);
+  return [
+    {
+      id: 'snap-w47',
+      ownerId,
+      storeId,
+      label: 'Nov Week 3',
+      overallScore: 62,
+      listingScore: 68,
+      listingOptimum: 100,
+      pricingScore: 65,
+      pricingOptimum: 100,
+      inventoryScore: 58,
+      inventoryOptimum: 100,
+      adsScore: 57,
+      adsOptimum: 100,
+      monthlyRevenue: 36200,
+      dateLabel: 'Nov 18',
+    },
+    {
+      id: 'snap-w48',
+      ownerId,
+      storeId,
+      label: 'Nov Week 4',
+      overallScore: 66,
+      listingScore: 71,
+      listingOptimum: 100,
+      pricingScore: 69,
+      pricingOptimum: 100,
+      inventoryScore: 62,
+      inventoryOptimum: 100,
+      adsScore: 61,
+      adsOptimum: 100,
+      monthlyRevenue: 38900,
+      dateLabel: 'Nov 25',
+    },
+    {
+      id: 'snap-w49',
+      ownerId,
+      storeId,
+      label: 'Dec Week 1',
+      overallScore: 69,
+      listingScore: 74,
+      listingOptimum: 100,
+      pricingScore: 72,
+      pricingOptimum: 100,
+      inventoryScore: 65,
+      inventoryOptimum: 100,
+      adsScore: 65,
+      adsOptimum: 100,
+      monthlyRevenue: 41800,
+      dateLabel: 'Dec 02',
+    },
+    {
+      id: 'snap-w50',
+      ownerId,
+      storeId,
+      label: 'Dec Week 2',
+      overallScore: 72,
+      listingScore: 76,
+      listingOptimum: 100,
+      pricingScore: 74,
+      pricingOptimum: 100,
+      inventoryScore: 68,
+      inventoryOptimum: 100,
+      adsScore: 70,
+      adsOptimum: 100,
+      monthlyRevenue: 44300,
+      dateLabel: 'Dec 09',
+    },
+    {
+      id: 'snap-w51',
+      ownerId,
+      storeId,
+      label: 'Dec Week 3',
+      overallScore: 74,
+      listingScore: 78,
+      listingOptimum: 100,
+      pricingScore: 76,
+      pricingOptimum: 100,
+      inventoryScore: 70,
+      inventoryOptimum: 100,
+      adsScore: 72,
+      adsOptimum: 100,
+      monthlyRevenue: 46800,
+      dateLabel: 'Dec 16',
+    },
+    {
+      id: 'snap-w52',
+      ownerId,
+      storeId,
+      label: 'Dec Week 4',
+      overallScore: Math.round(
+        (sample.listingScore +
+          sample.pricingScore +
+          sample.inventoryScore +
+          sample.adsScore) /
+          4
+      ),
+      listingScore: sample.listingScore,
+      listingOptimum: 100,
+      pricingScore: sample.pricingScore,
+      pricingOptimum: 100,
+      inventoryScore: sample.inventoryScore,
+      inventoryOptimum: 100,
+      adsScore: sample.adsScore,
+      adsOptimum: 100,
+      monthlyRevenue: 48600,
+      dateLabel: 'Dec 23',
+    },
+  ];
+}
+
+export function buildSampleActions(
+  ownerId = 'preview',
+  storeId = DEMO_STORE_ID
+): ActionItem[] {
+  return [
+    {
+      id: 'act-01',
+      ownerId,
+      storeId,
+      title: 'Added 2 extra lifestyle photos to Ceramic Mug listing',
+      gear: 'listing',
+      priority: 'medium',
+      impactPoints: 6,
+      estRevenueLift: 1200,
+      rationale: 'Raised photo count from 3 to 5 per listing to match top sellers.',
+      status: 'applied',
+    },
+    {
+      id: 'act-02',
+      ownerId,
+      storeId,
+      title: 'Paused non-converting broad search ad keywords',
+      gear: 'ads',
+      priority: 'high',
+      impactPoints: 5,
+      estRevenueLift: 1650,
+      rationale: 'Helped trim wasted ad spend and brought ACoS down toward 30%.',
+      status: 'applied',
+    },
+  ];
+}

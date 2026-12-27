@@ -1,0 +1,399 @@
+{
+  "entities": {
+    "StoreConfig": {
+      "title": "StoreConfig",
+      "description": "Primary store configuration, headline revenue metrics, concrete Amazon/eBay gear inputs, and computed current vs optimum levels.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Authenticated user UID owning this store."
+        },
+        "storeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Display name of the online store."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["USD", "EUR", "GBP", "CAD", "AUD"],
+          "description": "Store reporting currency code."
+        },
+        "monthlyRevenue": {
+          "type": "number",
+          "description": "Monthly gross store revenue (>= 0)."
+        },
+        "targetRevenue": {
+          "type": "number",
+          "description": "User-defined optimum monthly revenue target (>= 0)."
+        },
+        "conversionRate": {
+          "type": "number",
+          "description": "Store conversion rate percentage (0-100)."
+        },
+        "avgOrderValue": {
+          "type": "number",
+          "description": "Average order value (>= 0)."
+        },
+        "adSpend": {
+          "type": "number",
+          "description": "Monthly advertising spend (>= 0)."
+        },
+        "adRevenue": {
+          "type": "number",
+          "description": "Monthly ad-attributed revenue (>= 0)."
+        },
+        "listingScore": {
+          "type": "number",
+          "description": "Computed Listing gear health percentage (0-100)."
+        },
+        "listingOptimum": {
+          "type": "number",
+          "description": "Optimum Listing gear target (50-100)."
+        },
+        "pricingScore": {
+          "type": "number",
+          "description": "Computed Pricing gear health percentage (0-100)."
+        },
+        "pricingOptimum": {
+          "type": "number",
+          "description": "Optimum Pricing gear target (50-100)."
+        },
+        "inventoryScore": {
+          "type": "number",
+          "description": "Computed Inventory gear health percentage (0-100)."
+        },
+        "inventoryOptimum": {
+          "type": "number",
+          "description": "Optimum Inventory gear target (50-100)."
+        },
+        "adsScore": {
+          "type": "number",
+          "description": "Computed Ads gear health percentage (0-100)."
+        },
+        "adsOptimum": {
+          "type": "number",
+          "description": "Optimum Ads gear target (50-100)."
+        },
+        "gearInputs": {
+          "type": "object",
+          "description": "Fixed 16-field map of concrete Amazon/eBay seller metrics (4 per gear)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeName",
+        "currency",
+        "monthlyRevenue",
+        "targetRevenue",
+        "conversionRate",
+        "avgOrderValue",
+        "adSpend",
+        "adRevenue",
+        "listingScore",
+        "listingOptimum",
+        "pricingScore",
+        "pricingOptimum",
+        "inventoryScore",
+        "inventoryOptimum",
+        "adsScore",
+        "adsOptimum",
+        "gearInputs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProductSku": {
+      "title": "ProductSku",
+      "description": "Individual product SKU tracked across listing quality, pricing margin, inventory velocity, and ad return.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner user UID."
+        },
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store document ID."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique SKU identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Product title."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Product category."
+        },
+        "price": {
+          "type": "number",
+          "description": "Retail price (>= 0)."
+        },
+        "cost": {
+          "type": "number",
+          "description": "Landed unit cost (>= 0)."
+        },
+        "stockQty": {
+          "type": "number",
+          "description": "On-hand units (>= 0)."
+        },
+        "dailySales": {
+          "type": "number",
+          "description": "Average daily unit velocity (>= 0)."
+        },
+        "adSpendMonthly": {
+          "type": "number",
+          "description": "Monthly ad spend on this SKU (>= 0)."
+        },
+        "adRevenueMonthly": {
+          "type": "number",
+          "description": "Monthly ad-attributed revenue for this SKU (>= 0)."
+        },
+        "listingQuality": {
+          "type": "number",
+          "description": "Listing completeness score (0-100)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "low_stock", "paused"],
+          "description": "Current operational status of the SKU."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeId",
+        "sku",
+        "title",
+        "category",
+        "price",
+        "cost",
+        "stockQty",
+        "dailySales",
+        "adSpendMonthly",
+        "adRevenueMonthly",
+        "listingQuality",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActionItem": {
+      "title": "ActionItem",
+      "description": "Actionable optimization step or custom task linked to one of the four store gears.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner user UID."
+        },
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store document ID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Concise action title."
+        },
+        "gear": {
+          "type": "string",
+          "enum": ["listing", "pricing", "inventory", "ads"],
+          "description": "Target optimization gear."
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["high", "medium", "low"],
+          "description": "Action urgency tier."
+        },
+        "impactPoints": {
+          "type": "number",
+          "description": "Expected gear improvement in % (0-40)."
+        },
+        "estRevenueLift": {
+          "type": "number",
+          "description": "Estimated monthly revenue lift (>= 0)."
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400,
+          "description": "Clear explanation of why this step improves the gear."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "applied", "dismissed"],
+          "description": "Workflow state. applied and dismissed are terminal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeId",
+        "title",
+        "gear",
+        "priority",
+        "impactPoints",
+        "estRevenueLift",
+        "rationale",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GearSnapshot": {
+      "title": "GearSnapshot",
+      "description": "Immutable historical checkpoint capturing all four gear levels compared against optimum.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner user UID."
+        },
+        "storeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent store document ID."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Checkpoint label."
+        },
+        "overallScore": {
+          "type": "number",
+          "description": "Composite 4-gear level (0-100)."
+        },
+        "listingScore": {
+          "type": "number",
+          "description": "Listing score at checkpoint (0-100)."
+        },
+        "listingOptimum": {
+          "type": "number",
+          "description": "Listing optimum at checkpoint (50-100)."
+        },
+        "pricingScore": {
+          "type": "number",
+          "description": "Pricing score at checkpoint (0-100)."
+        },
+        "pricingOptimum": {
+          "type": "number",
+          "description": "Pricing optimum at checkpoint (50-100)."
+        },
+        "inventoryScore": {
+          "type": "number",
+          "description": "Inventory score at checkpoint (0-100)."
+        },
+        "inventoryOptimum": {
+          "type": "number",
+          "description": "Inventory optimum at checkpoint (50-100)."
+        },
+        "adsScore": {
+          "type": "number",
+          "description": "Ads score at checkpoint (0-100)."
+        },
+        "adsOptimum": {
+          "type": "number",
+          "description": "Ads optimum at checkpoint (50-100)."
+        },
+        "monthlyRevenue": {
+          "type": "number",
+          "description": "Monthly revenue at checkpoint (>= 0)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when captured."
+        }
+      },
+      "required": [
+        "ownerId",
+        "storeId",
+        "label",
+        "overallScore",
+        "listingScore",
+        "listingOptimum",
+        "pricingScore",
+        "pricingOptimum",
+        "inventoryScore",
+        "inventoryOptimum",
+        "adsScore",
+        "adsOptimum",
+        "monthlyRevenue",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/stores/{storeId}": {
+      "schema": { "$ref": "#/entities/StoreConfig" },
+      "description": "Per-user store configuration and 4-gear metrics."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/ProductSku" },
+      "description": "Per-user product SKUs linked to a store."
+    },
+    "/users/{userId}/actions/{actionId}": {
+      "schema": { "$ref": "#/entities/ActionItem" },
+      "description": "Per-user optimization action items linked to a store."
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/GearSnapshot" },
+      "description": "Per-user immutable historical 4-gear snapshots."
+    }
+  }
+}

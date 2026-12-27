@@ -1,0 +1,302 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global hardened helpers
+    // ---------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.uid == userId;
+    }
+
+    function isOwnerRead(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isNumberInRange(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidGearInputs(m) {
+      let keys = [
+        'photosPerListing', 'starRating', 'listingConvRate', 'bulletsCompleted',
+        'netMarginPct', 'buyBoxSharePct', 'priceGapPct', 'discountedSalesPct',
+        'inStockRatePct', 'daysOfStock', 'lateShipmentPct', 'agingStockPct',
+        'adRoas', 'adAcosPct', 'adCtrPct', 'adConvRatePct'
+      ];
+      return m is map
+        && m.keys().hasAll(keys)
+        && m.keys().hasOnly(keys)
+        && isNumberInRange(m.photosPerListing, 0, 20)
+        && isNumberInRange(m.starRating, 0, 5)
+        && isNumberInRange(m.listingConvRate, 0, 100)
+        && isNumberInRange(m.bulletsCompleted, 0, 5)
+        && isNumberInRange(m.netMarginPct, -100, 100)
+        && isNumberInRange(m.buyBoxSharePct, 0, 100)
+        && isNumberInRange(m.priceGapPct, -50, 100)
+        && isNumberInRange(m.discountedSalesPct, 0, 100)
+        && isNumberInRange(m.inStockRatePct, 0, 100)
+        && isNumberInRange(m.daysOfStock, 0, 365)
+        && isNumberInRange(m.lateShipmentPct, 0, 100)
+        && isNumberInRange(m.agingStockPct, 0, 100)
+        && isNumberInRange(m.adRoas, 0, 50)
+        && isNumberInRange(m.adAcosPct, 0, 500)
+        && isNumberInRange(m.adCtrPct, 0, 100)
+        && isNumberInRange(m.adConvRatePct, 0, 100);
+    }
+
+    function parentStoreExists(userId, storeId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/stores/$(storeId))
+        && get(/databases/$(database)/documents/users/$(userId)/stores/$(storeId)).data.ownerId == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidStore(data) {
+      let requiredKeys = [
+        'ownerId', 'storeName', 'currency',
+        'monthlyRevenue', 'targetRevenue', 'conversionRate', 'avgOrderValue', 'adSpend', 'adRevenue',
+        'listingScore', 'listingOptimum', 'pricingScore', 'pricingOptimum',
+        'inventoryScore', 'inventoryOptimum', 'adsScore', 'adsOptimum',
+        'gearInputs', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidString(data.storeName, 1, 80)
+        && data.currency in ['USD', 'EUR', 'GBP', 'CAD', 'AUD']
+        && isNumberInRange(data.monthlyRevenue, 0, 1000000000)
+        && isNumberInRange(data.targetRevenue, 0, 1000000000)
+        && isNumberInRange(data.conversionRate, 0, 100)
+        && isNumberInRange(data.avgOrderValue, 0, 1000000)
+        && isNumberInRange(data.adSpend, 0, 100000000)
+        && isNumberInRange(data.adRevenue, 0, 1000000000)
+        && isNumberInRange(data.listingScore, 0, 100)
+        && isNumberInRange(data.listingOptimum, 50, 100)
+        && isNumberInRange(data.pricingScore, 0, 100)
+        && isNumberInRange(data.pricingOptimum, 50, 100)
+        && isNumberInRange(data.inventoryScore, 0, 100)
+        && isNumberInRange(data.inventoryOptimum, 50, 100)
+        && isNumberInRange(data.adsScore, 0, 100)
+        && isNumberInRange(data.adsOptimum, 50, 100)
+        && isValidGearInputs(data.gearInputs)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data) {
+      let requiredKeys = [
+        'ownerId', 'storeId', 'sku', 'title', 'category',
+        'price', 'cost', 'stockQty', 'dailySales',
+        'adSpendMonthly', 'adRevenueMonthly', 'listingQuality',
+        'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.storeId)
+        && isValidId(data.sku) && data.sku.size() <= 40
+        && isValidString(data.title, 1, 120)
+        && isValidString(data.category, 1, 60)
+        && isNumberInRange(data.price, 0, 1000000)
+        && isNumberInRange(data.cost, 0, 1000000)
+        && isNumberInRange(data.stockQty, 0, 10000000)
+        && isNumberInRange(data.dailySales, 0, 1000000)
+        && isNumberInRange(data.adSpendMonthly, 0, 10000000)
+        && isNumberInRange(data.adRevenueMonthly, 0, 100000000)
+        && isNumberInRange(data.listingQuality, 0, 100)
+        && data.status in ['active', 'low_stock', 'paused']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAction(data) {
+      let requiredKeys = [
+        'ownerId', 'storeId', 'title', 'gear', 'priority',
+        'impactPoints', 'estRevenueLift', 'rationale',
+        'status', 'createdAt', 'updatedAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.storeId)
+        && isValidString(data.title, 1, 120)
+        && data.gear in ['listing', 'pricing', 'inventory', 'ads']
+        && data.priority in ['high', 'medium', 'low']
+        && isNumberInRange(data.impactPoints, 0, 40)
+        && isNumberInRange(data.estRevenueLift, 0, 10000000)
+        && isValidString(data.rationale, 1, 400)
+        && data.status in ['open', 'applied', 'dismissed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSnapshot(data) {
+      let requiredKeys = [
+        'ownerId', 'storeId', 'label', 'overallScore',
+        'listingScore', 'listingOptimum', 'pricingScore', 'pricingOptimum',
+        'inventoryScore', 'inventoryOptimum', 'adsScore', 'adsOptimum',
+        'monthlyRevenue', 'createdAt'
+      ];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(requiredKeys)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && isValidId(data.storeId)
+        && isValidString(data.label, 1, 60)
+        && isNumberInRange(data.overallScore, 0, 100)
+        && isNumberInRange(data.listingScore, 0, 100)
+        && isNumberInRange(data.listingOptimum, 50, 100)
+        && isNumberInRange(data.pricingScore, 0, 100)
+        && isNumberInRange(data.pricingOptimum, 50, 100)
+        && isNumberInRange(data.inventoryScore, 0, 100)
+        && isNumberInRange(data.inventoryOptimum, 50, 100)
+        && isNumberInRange(data.adsScore, 0, 100)
+        && isNumberInRange(data.adsOptimum, 50, 100)
+        && isNumberInRange(data.monthlyRevenue, 0, 1000000000)
+        && data.createdAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+    match /users/{userId}/stores/{storeId} {
+      allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(storeId)
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(storeId)
+        && isValidStore(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(storeId)
+        && isValidStore(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'storeName', 'currency', 'monthlyRevenue', 'targetRevenue', 'conversionRate',
+            'avgOrderValue', 'adSpend', 'adRevenue',
+            'listingScore', 'listingOptimum', 'pricingScore', 'pricingOptimum',
+            'inventoryScore', 'inventoryOptimum', 'adsScore', 'adsOptimum',
+            'gearInputs', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(storeId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/products/{productId} {
+      allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(productId)
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(productId)
+        && isValidProduct(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && parentStoreExists(userId, incoming().storeId);
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(productId)
+        && isValidProduct(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().storeId == existing().storeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'title', 'category', 'price', 'cost',
+            'stockQty', 'dailySales', 'adSpendMonthly', 'adRevenueMonthly',
+            'listingQuality', 'status', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(productId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/actions/{actionId} {
+      allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(actionId)
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(actionId)
+        && isValidAction(incoming())
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && parentStoreExists(userId, incoming().storeId);
+      allow update: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(actionId)
+        && isValidAction(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().storeId == existing().storeId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().status == 'open'
+        && (
+          (
+            incoming().status in ['applied', 'dismissed']
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) || (
+            incoming().status == 'open'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'gear', 'priority', 'impactPoints', 'estRevenueLift', 'rationale', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(actionId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/snapshots/{snapshotId} {
+      allow get: if isOwnerRead(userId) && isValidId(userId) && isValidId(snapshotId)
+        && resource.data.ownerId == request.auth.uid;
+      allow list: if isOwnerRead(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId)
+        && isValidId(userId) && isValidId(snapshotId)
+        && isValidSnapshot(incoming())
+        && incoming().createdAt == request.time
+        && parentStoreExists(userId, incoming().storeId);
+      allow update: if false;
+      allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(snapshotId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

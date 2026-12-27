@@ -1,0 +1,6 @@
+{
+  "name": "Ecom Manager",
+  "description": "Track and optimize your online store across Listing, Pricing, Inventory, and Ads with an interactive 4-gear comparison infographic and actionable next steps.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
